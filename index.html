@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Bend deduction and flat-pattern calculator for sheet metal · Open MSME</title>
+<meta name="description" content="Work out bend allowance, bend deduction and the exact flat-blank length for a multi-bend sheet-metal part, in mm or inches, with an indicative K-factor table you can override and a reverse solve that reads the K-factor your own press brake is producing.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Bend deduction and flat-pattern calculator for sheet metal">
+<meta property="og:description" content="Flat-blank length, bend allowance, bend deduction and bend-line positions for press-brake work — outside or tangent dimensioning, mm or inches, with a K-factor you can derive from your own test bend.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<script src="assets/theme-init.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="dot"></span><b>Open MSME</b><span class="tag">flat pattern</span></a>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" data-themer type="button">Theme</button>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="wrap">
+      <div class="eyebrow">Manufacturing &amp; engineering · India + Philippines</div>
+      <h1>Bend deduction and flat-pattern calculator for sheet-metal fabricators</h1>
+      <p class="lede">Give it the material, thickness, flange dimensions and each bend's angle and inside radius, and it returns the bend allowance, the bend deduction, the exact flat-blank length to cut and where every bend line lands on that blank — for press-brake operators and job shops cutting blanks before bending.</p>
+      <div class="who">
+        <span class="pill">Press-brake operators</span>
+        <span class="pill">Sheet-metal job shops</span>
+        <span class="pill">Shop arithmetic — no statute applies</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="cols calc">
+
+      <section class="card">
+        <h2>Inputs</h2>
+
+        <div class="row2">
+          <div class="field">
+            <label>Units</label>
+            <div class="seg" role="group" aria-label="Units">
+              <button type="button" data-unit="mm" aria-pressed="true">mm</button>
+              <button type="button" data-unit="in" aria-pressed="false">inch</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Flanges are dimensioned <span class="hint">read it off the drawing</span></label>
+            <div class="seg" role="group" aria-label="Dimensioning convention">
+              <button type="button" data-dim="outside" aria-pressed="true">To the outside</button>
+              <button type="button" data-dim="tangent" aria-pressed="false">To the tangent</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="material">Material family <span class="hint">sets the indicative K-factor</span></label>
+          <select id="material"></select>
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <label for="thickness">Thickness <span class="hint">measured, not gauge</span></label>
+            <div class="inp has-suf">
+              <input type="number" id="thickness" value="2" min="0" step="any" inputmode="decimal">
+              <span class="suf len-suf">mm</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>K-factor</label>
+            <div class="seg" role="group" aria-label="K-factor source">
+              <button type="button" data-kmode="table" aria-pressed="true">Indicative table</button>
+              <button type="button" data-kmode="manual" aria-pressed="false">Mine</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field" id="kfield" hidden>
+          <label for="kmanual">My K-factor <span class="hint">from a test bend — see below</span></label>
+          <div class="inp">
+            <input type="number" id="kmanual" value="0.44" min="0" max="1" step="any" inputmode="decimal">
+          </div>
+        </div>
+
+        <div class="field" id="kread">
+          <label>From the table <span class="hint" id="kband"></span></label>
+          <div class="note" id="knote">&nbsp;</div>
+        </div>
+
+        <h2>Flanges and bends</h2>
+        <div id="rows"></div>
+        <div class="btnrow">
+          <button class="btn ghost" type="button" id="addbend">Add a bend</button>
+          <button class="btn ghost" type="button" id="delbend">Remove last bend</button>
+        </div>
+      </section>
+
+      <section class="card sticky">
+        <h2>Result</h2>
+
+        <div class="result-primary">
+          <div class="k">Flat blank length</div>
+          <div class="v" id="flat">—</div>
+          <div class="sub" id="flatsub">Enter the part above.</div>
+        </div>
+
+        <div id="msgs"></div>
+
+        <table class="breakdown">
+          <thead>
+            <tr>
+              <th>Bend</th>
+              <th class="num">Angle</th>
+              <th class="num" id="hdrba">Allowance</th>
+              <th class="num" id="hdrbd">Deduction</th>
+            </tr>
+          </thead>
+          <tbody id="bendrows"></tbody>
+          <tbody>
+            <tr class="sub">
+              <td id="legslabel">Flanges, as dimensioned</td>
+              <td class="num" id="legssum">—</td>
+              <td class="num" id="basum">—</td>
+              <td class="num" id="bdsum">—</td>
+            </tr>
+            <tr class="total">
+              <td id="routelabel">Flat blank length</td>
+              <td class="num" colspan="3" id="flatcell">—</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="layoutheading">Bend lines on the blank</h2>
+        <table class="breakdown">
+          <thead>
+            <tr>
+              <th>Bend</th>
+              <th class="num" id="hdrnear">From near edge</th>
+              <th class="num" id="hdrfar">From far edge</th>
+              <th>Way</th>
+            </tr>
+          </thead>
+          <tbody id="layoutrows"></tbody>
+        </table>
+
+        <div class="btnrow">
+          <button class="btn ghost" type="button" id="print">Print / Save PDF</button>
+          <button class="btn ghost" type="button" id="reset">Reset</button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section class="card">
+      <h2>Derive your own K-factor from a test bend</h2>
+      <p class="lede">No table knows your press. Cut one coupon of a known length, bend it on the machine and tooling that will run the job, measure the finished flanges, type those measurements into the part above, then type the length of the blank you started from. The K-factor below is the one your press is actually producing.</p>
+
+      <div class="row2">
+        <div class="field">
+          <label for="measured">Blank length you cut <span class="hint">before bending</span></label>
+          <div class="inp has-suf">
+            <input type="number" id="measured" min="0" step="any" inputmode="decimal">
+            <span class="suf len-suf">mm</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>K-factor your press is producing</label>
+          <div class="inp">
+            <input type="text" id="solvedk" readonly>
+          </div>
+        </div>
+      </div>
+
+      <div id="solvemsgs"></div>
+
+      <table class="breakdown">
+        <tbody>
+          <tr>
+            <td>Blank this part needs at K = 0</td>
+            <td class="num" id="flat0">—</td>
+          </tr>
+          <tr>
+            <td>Total angle turned</td>
+            <td class="num" id="turned">—</td>
+          </tr>
+          <tr class="sub">
+            <td>What 0.01 of K is worth on this part</td>
+            <td class="num" id="sens">—</td>
+          </tr>
+          <tr class="total">
+            <td>Solved K-factor</td>
+            <td class="num" id="solvedcell">—</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="btnrow">
+        <button class="btn ghost" type="button" id="usek">Use this K-factor</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="wrap">
+    <section class="prose">
+
+      <h2>How it works</h2>
+      <p>Bending does not shorten or lengthen the metal everywhere. Somewhere inside the thickness runs a fibre that is neither stretched nor crushed — the neutral axis — and the flat blank has to be as long as that fibre. The K-factor says where it sits, as a fraction of the thickness measured out from the inside face of the bend, so the neutral radius is <code>R + K × T</code>.</p>
+
+      <p>Everything else follows from the arc length of that fibre and from simple trigonometry on the corner:</p>
+
+      <pre><code>Bend allowance   BA   = angle(radians) × (R + K × T)
+Outside setback  OSSB = tan(angle / 2) × (R + T)
+Bend deduction   BD   = 2 × OSSB − BA
+
+Flat blank = Σ(outside flange lengths) − Σ(BD)     dimensioned to the outside
+           = Σ(flange lengths to tangent) + Σ(BA)  dimensioned to the tangent</code></pre>
+
+      <p>The angle is how far the material turns: 90 for a square corner, 0 for no bend at all, 180 for a closed hem. Both of those last two lines describe the same blank, and this tool computes both of them on every part and checks that they match. They have to: a flange measured to the outside mould line is longer than the same flange measured to the bend tangent by exactly the setback of each bend that touches it, so <code>Σ(outside) = Σ(tangent) + 2 × Σ(OSSB)</code>, and substituting that into the first line gives the second. If the two ever came out apart, the result would be withheld rather than guessed at — that identity is the whole correctness guarantee, and it is tested.</p>
+
+      <p>The blank is then laid out from one edge: straight metal to the first bend tangent, then the bend-allowance zone, then the next straight length, and so on. The centre of each allowance zone is the line to put over the die centre, and the table gives it from both edges because the part gets flipped.</p>
+
+      <details class="assumptions">
+        <summary>Assumptions &amp; constants</summary>
+
+        <p><b>The indicative K-factor table.</b> Three figures per family, chosen by the inside radius expressed as a multiple of thickness (R/T), because the same 2 mm radius is a tight bend in 4 mm plate and a generous one in 0.8 mm sheet. Tight is R/T below 1, ordinary is 1 to 2, generous is 2 and above. The minimum radius is the smallest inside radius usually formed in that family without cracking, again as a multiple of thickness, bending across the grain.</p>
+
+        <table class="breakdown">
+          <thead>
+            <tr>
+              <th>Material family</th>
+              <th class="num">Tight</th>
+              <th class="num">Ordinary</th>
+              <th class="num">Generous</th>
+              <th class="num">Min R</th>
+            </tr>
+          </thead>
+          <tbody id="ktable"></tbody>
+        </table>
+
+        <p><b>These are starting points, not a specification.</b> The middle figure of each family is the customary shop value for that material hardness — 0.44 for mild steel is the value implied by the classic 90-degree bend-allowance rule most shops grew up on, 0.35 for soft copper and brass and 0.41 for half-hard are the long-standing hardness-table figures. The tight and generous columns shift those values the way the neutral axis is known to move with R/T: inwards on a sharp bend where the inside fibre is crushed, outwards towards mid-thickness on a gentle one. Published tables disagree with each other by 0.02 to 0.05. Every value here is overridable, for the whole part or for one bend.</p>
+
+        <p><b>Other constants.</b> One inch is exactly 25.4 mm, which is the definition and not a rounding, so the same part gives the same answer in either unit — that too is tested. Millimetre figures are shown to two decimals and inch figures to four. A K-factor must lie between 0 and 1 for the neutral axis to be inside the material at all; outside 0.25 to 0.50 the tool computes but warns, because that range covers nearly all sheet work. A flange shorter than four times the thickness past the bend tangent raises a warning, as a rule of thumb only — the real minimum is set by your die's V-opening. A 180-degree hem has no outside dimension at all, because the outside faces are parallel and the setback is infinite, so a hem must be dimensioned to the tangent.</p>
+      </details>
+
+      <div class="note"><b>Honesty note.</b> Only the geometry here is exact. The K-factor is the whole uncertainty, and no table can be right for your press: it moves with the material and its temper, with R/T, with the die's V-opening, with tonnage, with air bending versus bottoming or coining, with grain direction and from coil to coil. On a four-bend part a K that is off by 0.03 in 2 mm sheet moves the blank by roughly a tenth of a millimetre per bend — small on one part, scrap on a tight-tolerance one. Treat the table as a first cut, bend a coupon, and use the solved K-factor from your own machine. Springback is not modelled: this tool sizes the blank, it does not tell you how far to overbend to land on angle. Nor does it check bend order, tool collision, flange access or whether your die can reach the bend. Prove the first part before you cut the batch.</div>
+
+      <h2>The test-bend method, step by step</h2>
+      <ol class="steps">
+        <li>Cut a strip from the same sheet you will run the job in, across the grain if the job will be. Measure its length with a vernier or a steel rule you trust, and write it down.</li>
+        <li>Measure the thickness with a micrometer. Sheet runs under nominal gauge and the whole development scales with thickness, so do not take it from a table.</li>
+        <li>Bend it once, on the machine, die and punch that will run the job, to the angle and inside radius the job uses. A K-factor is only valid for that combination.</li>
+        <li>Measure the formed inside radius — not the punch tip. Air bending springs the radius open, so the radius in the part is usually larger than the tool.</li>
+        <li>Measure the two finished flanges and type them into the part above, with the dimensioning convention set to match how you measured them.</li>
+        <li>Type the blank length from step 1 into the test-bend box. The solved K-factor is what your press produces. Write it on the job card with the thickness, radius, angle and die — and reuse it only for that combination.</li>
+      </ol>
+
+      <h2>Reading the result</h2>
+      <p>The deduction is what you subtract from the sum of the outside flange dimensions, so a bigger deduction means a shorter blank. It grows fast as the bend angle opens past 90 degrees, because <code>tan(angle / 2)</code> does, and near 180 degrees it runs away entirely — which is why an obtuse bend dimensioned to the outside needs long flanges and a hem cannot be dimensioned that way at all. The direction of each bend, up or down, never changes the blank length; a Z and a U of the same dimensions cut the same strip. It changes the bend order, the tool access and what collides, which is your judgement and not arithmetic.</p>
+
+      <p>Everything runs in the browser on your own device. There is no network call, no account, no upload and nothing stored anywhere: load the page once and it works offline on a phone at the machine.</p>
+
+    </section>
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · open-source tool for MSMEs in India &amp; the Philippines · MIT</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/bend.js"></script>
+<script src="assets/calc.js"></script>
+</body>
+</html>
